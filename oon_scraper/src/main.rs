@@ -47,8 +47,9 @@ async fn get(
     subreddits: &[&str],
     after: Option<&str>,
 ) -> Result<Listing, Box<dyn std::error::Error>> {
+    // Keep Reddit from HTML-escaping &, < and > before we format the titles.
     let mut url = format!(
-        "https://old.reddit.com/r/{}.json?sort=top",
+        "https://old.reddit.com/r/{}.json?sort=top&raw_json=1",
         subreddits.join("+")
     );
     if let Some(s) = after {
