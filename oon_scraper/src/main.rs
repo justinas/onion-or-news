@@ -29,13 +29,18 @@ lazy_static! {
 // we try to convert everything into this weird title case.
 fn bad_title_case(s: &str) -> String {
     let iter = s.split_whitespace().map(|word| {
-        let mut new_word = String::with_capacity(s.len());
-        let mut chars = word.chars();
-        for c in chars.next().iter().copied().flat_map(char::to_uppercase) {
-            new_word.push(c);
-        }
-        for c in chars {
-            new_word.push(c);
+        let mut new_word = String::with_capacity(word.len());
+        let mut capitalize = true;
+        for c in word.chars() {
+            if capitalize && c.is_alphanumeric() {
+                new_word.extend(c.to_uppercase());
+                capitalize = false;
+            } else {
+                new_word.push(c);
+            }
+            if c == '-' {
+                capitalize = true;
+            }
         }
         new_word
     });
@@ -129,4 +134,32 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     r1?;
     r2?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::bad_title_case;
+
+    #[test]
+    fn capitalizes_words_after_opening_punctuation() {
+        assert_eq!(
+            bad_title_case("'something in quotes'"),
+            "'Something In Quotes'"
+        );
+        assert_eq!(bad_title_case("(“élan”) ..."), "(“Élan”) ...");
+    }
+
+    #[test]
+    fn capitalizes_each_part_of_a_hyphenated_word() {
+        assert_eq!(bad_title_case("in-flight films"), "In-Flight Films");
+        assert_eq!(bad_title_case("'state-of-the-art'"), "'State-Of-The-Art'");
+    }
+
+    #[test]
+    fn preserves_word_interiors_and_normalizes_whitespace() {
+        assert_eq!(
+            bad_title_case("  NASA's\t3rd   flight isn't a  test\n"),
+            "NASA's 3rd Flight Isn't A Test"
+        );
+    }
 }
